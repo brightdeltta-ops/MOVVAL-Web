@@ -1534,7 +1534,7 @@ function App() {
     setTransporterMessage("")
 
     try {
-          await initializeTransporterSubscription()
+          const subscriptionInitialization = await initializeTransporterSubscription()
     const profileRef = doc(db, "users", currentUser.uid)
       const profileSnap = await getDoc(profileRef)
 
@@ -1548,6 +1548,7 @@ function App() {
       const profile = profileSnap.data()
       setTransporterSubscription({
         status: profile.subscriptionStatus || "INITIALIZING",
+        error: subscriptionInitialization?.error || "",
         plan: profile.subscriptionPlan || "",
         trialStartedAt: profile.trialStartedAt || null,
         trialEndsAt: profile.trialEndsAt || null,
@@ -2063,7 +2064,7 @@ const handleTransporterAvailabilityChange = async (nextAvailability) => {
         status: "ERROR",
         error: error.message || "Unknown initialization error"
       })
-      return null
+      return { error: error.message || "Unknown initialization error" }
   }
 }
 
