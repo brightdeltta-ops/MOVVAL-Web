@@ -235,6 +235,7 @@ function App() {
 
   const [transporterOpen, setTransporterOpen] = useState(false)
   const [transporterTab, setTransporterTab] = useState("jobs")
+  const [transporterSubscription, setTransporterSubscription] = useState(null)
   const [transporterBusy, setTransporterBusy] = useState(false)
   const [transporterMessage, setTransporterMessage] = useState("")
   const [transporterJobs, setTransporterJobs] = useState([])
@@ -1533,7 +1534,8 @@ function App() {
     setTransporterMessage("")
 
     try {
-      const profileRef = doc(db, "users", currentUser.uid)
+          await initializeTransporterSubscription()
+    const profileRef = doc(db, "users", currentUser.uid)
       const profileSnap = await getDoc(profileRef)
 
       if (!profileSnap.exists()) {
@@ -1544,6 +1546,14 @@ function App() {
       }
 
       const profile = profileSnap.data()
+      setTransporterSubscription({
+        status: profile.subscriptionStatus || "INITIALIZING",
+        plan: profile.subscriptionPlan || "",
+        trialStartedAt: profile.trialStartedAt || null,
+        trialEndsAt: profile.trialEndsAt || null,
+        currentPeriodEndsAt: profile.currentPeriodEndsAt || null,
+        graceEndsAt: profile.graceEndsAt || null
+      })
       setTransporterName(profile.name || currentUser.displayName || "")
       setTransporterPhone(profile.phone || "")
 
@@ -3453,6 +3463,13 @@ const handleViewAcceptedOffer = async () => {
             <span className="auth-brand">MOV<span>VAL</span></span>
             <h2>Transporter workspace</h2>
             <p className="auth-intro">Find open customer jobs, submit offers and track your responses.</p>
+
+            <div className="transporter-subscription" style={{ padding: "14px", margin: "14px 0", border: "1px solid #dce5e1", borderRadius: "12px", background: "#f5f9f7" }}>
+              <strong>Subscription</strong>
+              <p>Status: <strong>{transporterSubscription?.status || "LOADING"}</strong></p>
+              <p>Plan: {transporterSubscription?.plan === "BUSINESS_TRANSPORTER" ? "Business transporter – $19.99/month" : "Individual transporter – $9.99/month"}</p>
+              <p>Free trial ends: {transporterSubscription?.trialEndsAt ? (transporterSubscription.trialEndsAt.toDate ? transporterSubscription.trialEndsAt.toDate() : new Date(transporterSubscription.trialEndsAt)).toLocaleDateString() : "Pending"}</p>
+            </div>
 
             <div className="transporter-tabs">
               <button type="button" className={transporterTab === "jobs" ? "active" : ""} onClick={() => { setTransporterTab("jobs"); loadTransporterWorkspace(); }} disabled={transporterBusy}>Available Jobs</button>
