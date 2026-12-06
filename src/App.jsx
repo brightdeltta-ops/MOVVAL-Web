@@ -1945,6 +1945,13 @@ const handleTransporterAvailabilityChange = async (nextAvailability) => {
     setTransporterMessage("")
 
     try {
+      const subscriptionCheck = await initializeTransporterSubscription()
+
+      if (subscriptionCheck?.error) {
+        setTransporterMessage("Unable to verify your subscription. Please try again.")
+        return
+      }
+
       const profileSnap = await getDoc(doc(db, "users", currentUser.uid))
 
       if (!profileSnap.exists()) {
