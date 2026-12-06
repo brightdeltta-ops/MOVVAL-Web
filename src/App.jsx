@@ -2097,7 +2097,17 @@ const handleCreateSubscriptionPayment = async () => {
       }
     )
     const data = await response.json()
-    if (!response.ok) throw new Error(data.error || "Unable to create subscription payment.")
+    if (!response.ok) {
+      const details = data.responseKeys
+        ? JSON.stringify({
+            responseKeys: data.responseKeys,
+            productKeys: data.productKeys,
+            hasCheckoutUrl: data.hasCheckoutUrl,
+            hasExternalPaymentLinkId: data.hasExternalPaymentLinkId
+          })
+        : ""
+      throw new Error(`${data.error || "Unable to create subscription payment."} ${details}`)
+    }
     if (!data.checkoutUrl) throw new Error("The payment provider did not return a checkout link.")
 
     window.location.assign(data.checkoutUrl)
