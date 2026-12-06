@@ -236,6 +236,7 @@ function App() {
   const [transporterOpen, setTransporterOpen] = useState(false)
   const [transporterTab, setTransporterTab] = useState("jobs")
   const [transporterSubscription, setTransporterSubscription] = useState(null)
+  const [transporterPaymentBusy, setTransporterPaymentBusy] = useState(false)
   const [transporterBusy, setTransporterBusy] = useState(false)
   const [transporterMessage, setTransporterMessage] = useState("")
   const [transporterJobs, setTransporterJobs] = useState([])
@@ -2075,6 +2076,38 @@ const handleTransporterAvailabilityChange = async (nextAvailability) => {
   }
 }
 
+const handleCreateSubscriptionPayment = async () => {
+  const user = auth.currentUser
+  if (!user || transporterPaymentBusy) return
+
+  setTransporterMessage("")
+  setTransporterPaymentBusy(true)
+
+  try {
+    const token = await user.getIdToken()
+    const response = await fetch(
+      "https://movval-routing.brightdeltta.workers.dev/subscription/create-payment",
+      {
+        method: "POST",
+        headers: {
+          "Authorization": `Bearer ${token}`,
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({})
+      }
+    )
+    const data = await response.json()
+    if (!response.ok) throw new Error(data.error || "Unable to create subscription payment.")
+    if (!data.checkoutUrl) throw new Error("The payment provider did not return a checkout link.")
+
+    window.location.assign(data.checkoutUrl)
+  } catch (error) {
+    console.error("Transporter subscription payment:", error)
+    setTransporterMessage(error.message || "Unable to start payment. Please try again.")
+  } finally {
+    setTransporterPaymentBusy(false)
+  }
+}
 const handleViewAcceptedOffer = async () => {
     const offerId = acceptedOfferAlert?.id
     if (!offerId) return
@@ -3482,6 +3515,7 @@ const handleViewAcceptedOffer = async () => {
               {transporterSubscription?.error && <p style={{ color: "#b42318" }}>Initialization error: {transporterSubscription.error}</p>}
               <p>Plan: {transporterSubscription?.plan === "BUSINESS_TRANSPORTER" ? "Business transporter – $19.99/month" : "Individual transporter – $9.99/month"}</p>
               <p>Free trial ends: {transporterSubscription?.trialEndsAt ? (transporterSubscription.trialEndsAt.toDate ? transporterSubscription.trialEndsAt.toDate() : new Date(transporterSubscription.trialEndsAt)).toLocaleDateString() : "Pending"}</p>
+      <button type="button" onClick={handleCreateSubscriptionPayment} disabled={transporterPaymentBusy || !transporterSubscription || transporterSubscription.status === "LOADING" || transporterSubscription.status === "ERROR"}>{transporterPaymentBusy ? "Connecting to Linkwa..." : "Pay / Renew Subscription"}</button>
             </div>
 
             <div className="transporter-tabs">
