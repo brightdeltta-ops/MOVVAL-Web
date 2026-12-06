@@ -2059,7 +2059,11 @@ const handleTransporterAvailabilityChange = async (nextAvailability) => {
     return data
   } catch (error) {
     console.error("Transporter subscription initialisation:", error)
-    return null
+    setTransporterSubscription({
+        status: "ERROR",
+        error: error.message || "Unknown initialization error"
+      })
+      return null
   }
 }
 
@@ -3467,6 +3471,7 @@ const handleViewAcceptedOffer = async () => {
             <div className="transporter-subscription" style={{ padding: "14px", margin: "14px 0", border: "1px solid #dce5e1", borderRadius: "12px", background: "#f5f9f7" }}>
               <strong>Subscription</strong>
               <p>Status: <strong>{transporterSubscription?.status || "LOADING"}</strong></p>
+              {transporterSubscription?.error && <p style={{ color: "#b42318" }}>Initialization error: {transporterSubscription.error}</p>}
               <p>Plan: {transporterSubscription?.plan === "BUSINESS_TRANSPORTER" ? "Business transporter – $19.99/month" : "Individual transporter – $9.99/month"}</p>
               <p>Free trial ends: {transporterSubscription?.trialEndsAt ? (transporterSubscription.trialEndsAt.toDate ? transporterSubscription.trialEndsAt.toDate() : new Date(transporterSubscription.trialEndsAt)).toLocaleDateString() : "Pending"}</p>
             </div>
