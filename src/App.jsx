@@ -994,7 +994,10 @@ function App() {
     setCustomerPhoneBusy(true)
     setCustomerMessage("")
     try {
-      await updateDoc(doc(db, "users", currentUser.uid), { phone })
+      await updateDoc(doc(db, "users", currentUser.uid), {
+        phone,
+        role: "CUSTOMER"
+      })
       setCustomerPhone(phone)
       setCustomerMessage("Phone number saved. You can now accept an offer.")
     } catch (error) {
@@ -1535,19 +1538,46 @@ function App() {
     setTransporterMessage("")
 
     try {
-          const subscriptionInitialization = await initializeTransporterSubscription()
     const profileRef = doc(db, "users", currentUser.uid)
-      const profileSnap = await getDoc(profileRef)
+    const profileSnap = await getDoc(profileRef)
 
-      if (!profileSnap.exists()) {
+    if (!profileSnap.exists()) {
+      setTransporterMessage(
+        "Your user profile is missing. Please sign out and register again, or contact support."
+      )
+      return
+    }
+
+    let profile = profileSnap.data()
+
+    if (profile.role === "UNSELECTED") {
+      const name = (profile.name || currentUser.displayName || "").trim()
+      const phone = (profile.phone || "").trim()
+
+      if (!name || !phone) {
+        setTransporterName(name)
+        setTransporterPhone(phone)
         setTransporterMessage(
-          "Your user profile is missing. Please sign out and register again, or contact support."
+          "Please complete your name and phone number in My Profile to activate your transporter workspace."
         )
         return
       }
 
-      const profile = profileSnap.data()
-      setTransporterSubscription({
+      await updateDoc(profileRef, { role: "TRANSPORTER" })
+      profile = { ...profile, role: "TRANSPORTER" }
+    } else if (profile.role !== "TRANSPORTER") {
+      setTransporterMessage("This account is not registered as a transporter.")
+      return
+    }
+
+    const subscriptionInitialization = await initializeTransporterSubscription()
+    const refreshedProfileSnap = await getDoc(profileRef)
+
+    if (refreshedProfileSnap.exists()) {
+      profile = refreshedProfileSnap.data()
+    }
+
+    setTransporterSubscription({
         status: profile.subscriptionStatus || "INITIALIZING",
         error: subscriptionInitialization?.error || "",
         plan: profile.subscriptionPlan || "",
