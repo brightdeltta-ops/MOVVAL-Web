@@ -2570,7 +2570,6 @@ const handleViewAcceptedOffer = async () => {
                       openAuth("login")
                     } else {
                       setTransporterOpen(true)
-                      initializeTransporterSubscription()
                       loadTransporterWorkspace()
                     }
                   }}>
