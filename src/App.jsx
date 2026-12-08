@@ -1550,22 +1550,33 @@ function App() {
 
     let profile = profileSnap.data()
 
-    if (profile.role === "UNSELECTED") {
-      const name = (profile.name || currentUser.displayName || "").trim()
-      const phone = (profile.phone || "").trim()
+    if (
+      profile.role === "UNSELECTED" ||
+      profile.role === "TRANSPORTER"
+    ) {
+      const name = (
+        profile.name || currentUser.displayName || authName || ""
+      ).trim()
+      const phone = (profile.phone || authPhone || "").trim()
 
       if (!name || !phone) {
         setTransporterName(name)
         setTransporterPhone(phone)
         setTransporterMessage(
-          "Please complete your name and phone number in My Profile to activate your transporter workspace."
+          "Please enter your name and phone number to activate your transporter workspace."
         )
         return
       }
 
-      await updateDoc(profileRef, { role: "TRANSPORTER" })
-      profile = { ...profile, role: "TRANSPORTER" }
-    } else if (profile.role !== "TRANSPORTER") {
+      const profileUpdates = { name, phone }
+
+      if (profile.role === "UNSELECTED") {
+        profileUpdates.role = "TRANSPORTER"
+      }
+
+      await updateDoc(profileRef, profileUpdates)
+      profile = { ...profile, ...profileUpdates }
+    } else {
       setTransporterMessage("This account is not registered as a transporter.")
       return
     }
