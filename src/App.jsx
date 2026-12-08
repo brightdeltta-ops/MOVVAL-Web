@@ -895,9 +895,9 @@ function App() {
         'auth/operation-not-allowed': 'Email/password sign-in is not enabled in Firebase.'
       }
 
+      console.error('MOVVAL AUTH ERROR:', error.code, error.message)
       setAuthMessage(
-        messages[error.code] ||
-        'Authentication failed. Please try again.'
+        `${error.code || 'unknown-error'}: ${error.message || 'Authentication failed'}`
       )
     } finally {
       setAuthBusy(false)
