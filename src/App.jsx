@@ -1484,6 +1484,10 @@ function App() {
         throw new Error("MOVVAL could not verify both locations. Please check the addresses.")
       }
 
+      await updateDoc(doc(db, "users", currentUser.uid), {
+        role: "CUSTOMER"
+      })
+
       await addDoc(collection(db, "moves"), {
         customerId: currentUser.uid,
         ...(qrBusiness && {
