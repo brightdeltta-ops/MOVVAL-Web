@@ -1264,8 +1264,14 @@ function App() {
             "Content-Type": "application/json"
           },
           body: JSON.stringify({
-            pickup: pickupAddress,
-            destination: destinationAddress
+            pickup:
+              Number.isFinite(movePickupLatitude) && Number.isFinite(movePickupLongitude)
+                ? { latitude: movePickupLatitude, longitude: movePickupLongitude }
+                : pickupAddress,
+            destination:
+              Number.isFinite(moveDestinationLatitude) && Number.isFinite(moveDestinationLongitude)
+                ? { latitude: moveDestinationLatitude, longitude: moveDestinationLongitude }
+                : destinationAddress
           })
         }
       )
