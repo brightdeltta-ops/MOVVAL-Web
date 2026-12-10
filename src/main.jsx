@@ -13,6 +13,7 @@ import React from 'react'
 import { createRoot } from 'react-dom/client'
 import './index.css'
 import App from './App.jsx'
+import AdminDashboard from './AdminDashboard.jsx'
 
 
 class MOVVALErrorBoundary extends React.Component {
@@ -56,5 +57,5 @@ class MOVVALErrorBoundary extends React.Component {
 }
 
 createRoot(document.getElementById('root')).render(
-  <MOVVALErrorBoundary><App /></MOVVALErrorBoundary>
+  <MOVVALErrorBoundary>{window.location.pathname === '/admin' ? <AdminDashboard /> : <App />}</MOVVALErrorBoundary>
 )
