@@ -3789,3 +3789,349 @@
 .role-switch button.role-transporter-button:not(.role-active):hover {
   color: #70baff;
 }
+
+/* MOVVAL role-aware homepage pricing */
+.plans-role-section {
+  background:
+    radial-gradient(ellipse at 50% 0%, rgba(25, 190, 130, .08), transparent 55%),
+    #f4f8f7;
+}
+
+.plans-role-section .plans-heading {
+  margin-bottom: 28px;
+}
+
+.plans-role-switch {
+  display: flex;
+  width: min(100%, 390px);
+  margin: 0 auto 30px;
+  padding: 5px;
+  gap: 5px;
+  border: 1px solid #e0eae6;
+  border-radius: 15px;
+  background: #eaf1ee;
+}
+
+.plans-role-switch button {
+  flex: 1;
+  min-width: 0;
+  padding: 12px 9px;
+  border: 0;
+  border-radius: 11px;
+  background: transparent;
+  color: #52666d;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: background .22s ease, color .22s ease, box-shadow .22s ease;
+}
+
+.plans-role-switch button span {
+  display: block;
+  margin-top: 4px;
+  font-size: 9px;
+  font-weight: 600;
+  opacity: .75;
+}
+
+.plans-role-switch button.active {
+  background: #fff;
+  color: #087c58;
+  box-shadow: 0 3px 12px rgba(13, 49, 39, .09);
+}
+
+.plans-role-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+  max-width: 790px;
+  margin: 0 auto;
+}
+
+.plans-role-grid-single {
+  grid-template-columns: minmax(0, 480px);
+  justify-content: center;
+}
+
+.plans-role-card {
+  min-width: 0;
+  padding: 27px 26px 23px;
+  border: 1px solid #dfe9e5;
+  border-radius: 19px;
+  background: rgba(255, 255, 255, .96);
+  box-shadow: 0 12px 35px rgba(16, 49, 39, .055);
+  transition: transform .22s ease, box-shadow .22s ease;
+}
+
+.plans-role-card:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 18px 42px rgba(16, 49, 39, .09);
+}
+
+.plans-role-card-featured {
+  border-color: rgba(18, 174, 119, .48);
+  box-shadow: 0 14px 38px rgba(12, 151, 101, .09);
+}
+
+.plans-role-topline {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 9px;
+}
+
+.plans-role-kicker {
+  color: #70827e;
+  font-size: 9px;
+  font-weight: 850;
+  letter-spacing: .1em;
+}
+
+.plans-role-status {
+  padding: 6px 9px;
+  border-radius: 20px;
+  background: #e7f8ef;
+  color: #087c58;
+  font-size: 8px;
+  font-weight: 850;
+  letter-spacing: .04em;
+}
+
+.plans-role-card h3 {
+  margin: 23px 0 9px;
+  color: #102b40;
+  font-family: 'Manrope', sans-serif;
+  font-size: 23px;
+  letter-spacing: -.055em;
+}
+
+.plans-role-card h3 span {
+  color: #0b9d6b;
+}
+
+.plans-role-description {
+  min-height: 42px;
+  margin: 0;
+  color: #71818a;
+  font-size: 11px;
+  line-height: 1.8;
+}
+
+.plans-role-price {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 23px 0 20px;
+}
+
+.plans-role-price strong {
+  color: #102b40;
+  font-family: 'Manrope', sans-serif;
+  font-size: 34px;
+  font-weight: 850;
+  letter-spacing: -.06em;
+}
+
+.plans-role-price span {
+  color: #788990;
+  font-size: 10px;
+}
+
+.plans-role-details {
+  border-top: 1px solid #e7eeeb;
+  border-bottom: 1px solid #e7eeeb;
+}
+
+.plans-role-details summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px 0;
+  color: #173d3a;
+  font-size: 11px;
+  font-weight: 800;
+  cursor: pointer;
+  list-style: none;
+}
+
+.plans-role-details summary::-webkit-details-marker {
+  display: none;
+}
+
+.plans-role-details summary span {
+  color: #0b9d6b;
+  font-size: 19px;
+  transition: transform .2s ease;
+}
+
+.plans-role-details[open] summary span {
+  transform: rotate(45deg);
+}
+
+.plans-role-details ul {
+  display: grid;
+  gap: 13px;
+  margin: 0;
+  padding: 2px 0 18px;
+  list-style: none;
+}
+
+.plans-role-details li {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  color: #586d73;
+  font-size: 10px;
+  line-height: 1.6;
+}
+
+.plans-role-details li svg {
+  flex: 0 0 auto;
+  color: #0b9d6b;
+}
+
+.plans-role-footnote {
+  margin: 16px 0 0;
+  color: #81908f;
+  font-size: 9px;
+  line-height: 1.7;
+}
+
+.plans-role-terms {
+  max-width: 680px;
+  margin: 22px auto 0;
+  color: #788990;
+  font-size: 10px;
+  line-height: 1.8;
+  text-align: center;
+}
+
+.plans-role-message {
+  max-width: 480px;
+  margin: 0 auto;
+  padding: 25px;
+  border: 1px solid #e0eae6;
+  border-radius: 16px;
+  background: #fff;
+  color: #63767b;
+  text-align: center;
+}
+
+.plans-role-message h3 {
+  margin: 0 0 8px;
+  color: #102b40;
+  font-size: 16px;
+}
+
+.plans-role-message p {
+  margin: 0;
+  font-size: 11px;
+  line-height: 1.8;
+}
+
+@media (max-width: 600px) {
+  .plans-role-section .section-wrap {
+    padding-top: 58px;
+    padding-bottom: 55px;
+  }
+
+  .plans-role-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+  }
+
+  .plans-role-card {
+    padding: 22px 19px 20px;
+    border-radius: 16px;
+  }
+
+  .plans-role-card h3 {
+    font-size: 21px;
+  }
+
+  .plans-role-price strong {
+    font-size: 31px;
+  }
+
+  .plans-role-switch {
+    margin-bottom: 23px;
+  }
+}
+
+/* MOVVAL — PREMIUM HIGH-CONTRAST HERO */
+.hero {
+  background: #07182b;
+  color: #ffffff;
+  border: 1px solid rgba(116, 173, 184, .12);
+  box-shadow: 0 24px 65px rgba(4, 20, 35, .16);
+}
+
+.hero::before {
+  background:
+    radial-gradient(ellipse at 78% 45%, rgba(19, 153, 117, .19), transparent 42%),
+    radial-gradient(ellipse at 12% 5%, rgba(36, 104, 160, .16), transparent 38%),
+    linear-gradient(110deg, #07182b 0%, #0a2035 58%, #0b2939 100%);
+}
+
+.hero h1 {
+  color: #ffffff;
+  text-shadow: 0 3px 22px rgba(0, 0, 0, .18);
+}
+
+.hero h1 span {
+  color: #42e3ad;
+}
+
+.hero .eyebrow {
+  color: #9af2d1;
+}
+
+.hero .eyebrow-line {
+  background: #42e3ad;
+  box-shadow: 0 0 12px rgba(66, 227, 173, .55);
+}
+
+.hero-description {
+  color: #d1dfe7;
+}
+
+.hero-trust {
+  color: #c4d4dc;
+}
+
+.hero .trust-icon {
+  color: #55e8b6;
+}
+
+.hero-glow-one {
+  background: rgba(43, 211, 154, .10);
+}
+
+.hero-glow-two {
+  background: rgba(38, 139, 190, .14);
+}
+
+.hero-visual {
+  filter: drop-shadow(0 18px 35px rgba(0, 0, 0, .20));
+}
+
+@media (max-width: 760px) {
+  .hero {
+    border-radius: 0;
+    box-shadow: none;
+  }
+
+  .hero::before {
+    background:
+      radial-gradient(ellipse at 85% 70%, rgba(19, 153, 117, .16), transparent 48%),
+      linear-gradient(145deg, #07182b 0%, #0a2035 100%);
+  }
+
+  .hero-description {
+    color: #d8e4ea;
+  }
+}

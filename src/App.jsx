@@ -162,6 +162,8 @@ const benefits = [
 function App() {
   const [menuOpen, setMenuOpen] = useState(false)
   const [role, setRole] = useState('customer')
+  const [pricingAudience, setPricingAudience] = useState('customer')
+  const [pricingProfile, setPricingProfile] = useState(null)
   const [notice, setNotice] = useState('')
   const [authOpen, setAuthOpen] = useState(false)
   const [authMode, setAuthMode] = useState('login')
@@ -267,6 +269,31 @@ function App() {
       setAuthReady(true)
     })
   }, [])
+  // Read the saved account role for the homepage pricing display.
+  useEffect(() => {
+    if (!currentUser) {
+      setPricingProfile(null)
+      return
+    }
+
+    let active = true
+    setPricingProfile(undefined)
+
+    getDoc(doc(db, "users", currentUser.uid))
+      .then((snapshot) => {
+        if (active) {
+          setPricingProfile(snapshot.exists() ? snapshot.data() : {})
+        }
+      })
+      .catch(() => {
+        if (active) setPricingProfile({})
+      })
+
+    return () => {
+      active = false
+    }
+  }, [currentUser])
+
 
   // Detect a business delivery QR link.
   useEffect(() => {
@@ -2305,6 +2332,27 @@ const handleViewAcceptedOffer = async () => {
     }
   }, [moveOpen, currentUser, moveDestination])
 
+  const homepageRole =
+    !authReady ? null :
+    !currentUser ? role :
+    pricingProfile?.role === 'TRANSPORTER' ? 'transporter' :
+    pricingProfile?.role === 'CUSTOMER' ? 'customer' :
+    null
+
+  const audienceBenefits = homepageRole === 'customer'
+    ? [
+        { icon: 'users', title: 'Compare transporter offers', text: 'Review available offers and choose the transport option that suits your move.' },
+        { icon: 'shield', title: 'Clear booking information', text: 'Keep your move details and delivery information organised in one place.' },
+        { icon: 'clock', title: 'Manage your moves', text: 'Access your move requests and offers whenever you need them.' },
+      ]
+    : homepageRole === 'transporter'
+    ? [
+        { icon: 'users', title: 'Discover transport jobs', text: 'Explore customer requests and find opportunities that suit your transport services.' },
+        { icon: 'shield', title: 'Manage your bookings', text: 'Keep accepted jobs and delivery information organised in your workspace.' },
+        { icon: 'clock', title: 'Manage your offers', text: 'Keep track of the offers you submit and the opportunities you pursue.' },
+      ]
+    : []
+
   return (
     <div className="app-shell">
       <div className="announcement">
@@ -2373,6 +2421,7 @@ const handleViewAcceptedOffer = async () => {
             </p>
 
             <div className="hero-actions">
+              {(!currentUser || homepageRole === 'customer') && (
               <a
                 className="button button-primary hero-customer-button"
                 href="#get-started"
@@ -2380,6 +2429,8 @@ const handleViewAcceptedOffer = async () => {
               >
                 MOVE MY GOODS <Icon name="arrow" size={18} />
               </a>
+              )}
+              {(!currentUser || homepageRole === 'transporter') && (
               <a
                 className="button button-secondary hero-transporter-button"
                 href="#get-started"
@@ -2387,6 +2438,7 @@ const handleViewAcceptedOffer = async () => {
               >
                 FIND TRANSPORT JOBS <Icon name="arrow" size={18} />
               </a>
+              )}
             </div>
 
             <div className="hero-trust">
@@ -2503,7 +2555,11 @@ const handleViewAcceptedOffer = async () => {
           <details className="homepage-expandable marketplace-expandable">
             <summary>EXPLORE MARKETPLACE SERVICES <span>+</span></summary>
             <div className="service-grid">
-            {services.map((service) => (
+            {services
+              .filter((service) => homepageRole === 'customer'
+                ? service.number !== '02'
+                : service.number !== '01')
+              .map((service) => (
               <article className="service-card" key={service.number}>
                 <div className="service-card-top">
                   <span className="service-icon"><Icon name={service.icon} size={25} /></span>
@@ -2532,6 +2588,7 @@ const handleViewAcceptedOffer = async () => {
             </div>
 
             <div className="audience-panel">
+              {authReady && !currentUser && (
               <div className="role-switch" role="group" aria-label="Choose your role">
                 <button
                   className={`role-customer-button ${role === 'customer' ? 'role-active' : ''}`}
@@ -2546,8 +2603,9 @@ const handleViewAcceptedOffer = async () => {
                   I'm a transporter
                 </button>
               </div>
+              )}
 
-              {role === 'customer' ? (
+              {homepageRole === 'customer' ? (
                 <div className="role-content">
                   <span className="role-icon"><Icon name="package" size={27} /></span>
                   <h3>Let's move your goods.</h3>
@@ -2570,7 +2628,7 @@ const handleViewAcceptedOffer = async () => {
                     </button>
                   )}
                 </div>
-              ) : (
+              ) : homepageRole === 'transporter' ? (
                 <div className="role-content">
                   <span className="role-icon"><Icon name="truck" size={27} /></span>
                   <h3>Let's grow your business.</h3>
@@ -2585,6 +2643,11 @@ const handleViewAcceptedOffer = async () => {
                   }}>
                     Open transporter workspace <Icon name="arrow" size={18} />
                   </button>
+                </div>
+              ) : (
+                <div className="role-content">
+                  <h3>Loading your MOVVAL account…</h3>
+                  <p>Your account access will appear once your details are confirmed.</p>
                 </div>
               )}
             </div>
@@ -2605,7 +2668,7 @@ const handleViewAcceptedOffer = async () => {
           <details className="homepage-expandable benefits-expandable">
             <summary>EXPLORE MOVVAL BENEFITS <span>+</span></summary>
             <div className="benefits-grid">
-            {benefits.map((benefit) => (
+            {audienceBenefits.map((benefit) => (
               <article className="benefit" key={benefit.title}>
                 <span className="benefit-icon"><Icon name={benefit.icon} size={24} /></span>
                 <h3>{benefit.title}</h3>
@@ -2616,63 +2679,144 @@ const handleViewAcceptedOffer = async () => {
           </details>
 </section>
 
-        <section className="plans-section" id="plans">
-          <div className="section-wrap">
-            <div className="plans-heading">
-              <div className="eyebrow">
-                <span className="eyebrow-line" />
-                ROOM TO GROW
-              </div>
-              <h2>More ways to move <span>your business forward.</span></h2>
-              <p>Start with essential marketplace tools. Upgrade when your business needs more.</p>
-            </div>
+        <section className="plans-section plans-role-section" id="plans">
+  <div className="section-wrap">
+    <div className="plans-heading">
+      <div className="eyebrow">
+        <span className="eyebrow-line" />
+        SIMPLE, TRANSPARENT ACCESS
+      </div>
+      <h2>The right access for <span>every move.</span></h2>
+      <p>Explore the access and pricing that match the way you use MOVVAL.</p>
+    </div>
 
-            <div className="plans-grid">
-              <article className="plan-card">
-                <span className="plan-label">AVAILABLE NOW · GET STARTED</span>
-                <h3>MOVVAL <span>FREE</span></h3>
-                <p>Free access to the core MOVVAL marketplace for customers and transporters.</p>
-                <ul>
-                  <li><Icon name="check" size={17} /> Create a customer or transporter profile</li>
-                  <li><Icon name="check" size={17} /> Post move requests or discover jobs and submit offers</li>
-                  <li><Icon name="check" size={17} /> Manage your offers, bookings and availability</li>
-                </ul>
-                <a className="plan-link" href="#get-started">Explore free access <Icon name="arrow" size={17} /></a>
-              </article>
+    {authReady && !currentUser && (
+      <div className="plans-role-switch" aria-label="Choose account type">
+        <button
+          type="button"
+          className={pricingAudience === 'customer' ? 'active' : ''}
+          onClick={() => setPricingAudience('customer')}
+        >
+          Customer
+          <span>Always free</span>
+        </button>
+        <button
+          type="button"
+          className={pricingAudience === 'transporter' ? 'active' : ''}
+          onClick={() => setPricingAudience('transporter')}
+        >
+          Transporter
+          <span>30-day free trial</span>
+        </button>
+      </div>
+    )}
 
-              <article className="plan-card plan-featured">
-                <span className="plan-label plan-label-featured">COMING SOON · FOR INDEPENDENT TRANSPORTERS</span>
-                <h3>MOVVAL <span>PRO</span></h3>
-                <p>Planned premium tools for independent transporters who want to grow their operations.</p>
-                <details className="homepage-expandable pro-expandable">
-              <summary>VIEW PRO FEATURES <span>+</span></summary>
-<ul>
-                  <li><Icon name="check" size={17} /> Enhanced business insights</li>
-                  <li><Icon name="check" size={17} /> Advanced job-management tools</li>
-                  <li><Icon name="check" size={17} /> Performance reporting</li>
-                </ul>
-                <button className="plan-link" onClick={() => showNotice('MOVVAL PRO pricing and entitlements will be finalised before subscriptions launch.')}>Discover PRO <Icon name="arrow" size={17} /></button>
-            </details>
-              </article>
+    {currentUser && pricingProfile === undefined && (
+      <div className="plans-role-message">Loading your account information…</div>
+    )}
 
-              <article className="plan-card">
-                <span className="plan-label">COMING SOON · FOR GROWING FLEETS</span>
-                <h3>MOVVAL <span>BUSINESS</span></h3>
-                <p>Planned business-management tools for transport companies and fleet operators.</p>
-                <details className="homepage-expandable business-expandable">
-              <summary>VIEW BUSINESS FEATURES <span>+</span></summary>
-<ul>
-                  <li><Icon name="check" size={17} /> Centralised booking management</li>
-                  <li><Icon name="check" size={17} /> Fleet and driver workflows</li>
-                  <li><Icon name="check" size={17} /> Business-level reporting</li>
-                </ul>
-                <button className="plan-link" onClick={() => showNotice('MOVVAL BUSINESS features and pricing will be confirmed before launch.')}>Explore Business <Icon name="arrow" size={17} /></button>
-            </details>
-              </article>
-            </div>
-            <p className="plans-note">PRO and BUSINESS features and pricing are still being developed. No premium subscriptions are currently available or being charged.</p>
+    {currentUser && pricingProfile && !['CUSTOMER', 'TRANSPORTER'].includes(pricingProfile.role) && (
+      <div className="plans-role-message">
+        <h3>Complete your account setup</h3>
+        <p>Your MOVVAL access and pricing will appear here once your account role is confirmed.</p>
+      </div>
+    )}
+
+    {((authReady && !currentUser) || pricingProfile?.role === 'CUSTOMER') &&
+      ((authReady && !currentUser) ? pricingAudience === 'customer' : true) && (
+      <div className="plans-role-grid plans-role-grid-single">
+        <article className="plans-role-card">
+          <div className="plans-role-topline">
+            <span className="plans-role-kicker">CUSTOMER ACCESS</span>
+            <span className="plans-role-status">ALWAYS FREE</span>
           </div>
-        </section>
+          <h3>MOVVAL <span>Customer</span></h3>
+          <p className="plans-role-description">
+            Organise your moves and connect with transporters through one marketplace.
+          </p>
+          <div className="plans-role-price">
+            <strong>$0</strong><span> / always</span>
+          </div>
+          <details className="plans-role-details">
+            <summary>View free features <span>+</span></summary>
+            <ul>
+              <li><Icon name="check" size={17} /> Create a customer profile</li>
+              <li><Icon name="check" size={17} /> Post move and delivery requests</li>
+              <li><Icon name="check" size={17} /> Receive and compare transporter offers</li>
+              <li><Icon name="check" size={17} /> Manage bookings and move requests</li>
+            </ul>
+          </details>
+          <p className="plans-role-footnote">No customer subscription or monthly fee.</p>
+        </article>
+      </div>
+    )}
+
+    {((authReady && !currentUser) || pricingProfile?.role === 'TRANSPORTER') &&
+      ((authReady && !currentUser) ? pricingAudience === 'transporter' : true) && (
+      <div className="plans-role-grid">
+        {(!currentUser || pricingProfile?.accountType === 'INDIVIDUAL') && (
+          <article className="plans-role-card plans-role-card-featured">
+            <div className="plans-role-topline">
+              <span className="plans-role-kicker">INDIVIDUAL TRANSPORTER</span>
+              <span className="plans-role-status">30-DAY FREE TRIAL</span>
+            </div>
+            <h3>MOVVAL <span>Individual Transporter</span></h3>
+            <p className="plans-role-description">
+              Find delivery opportunities and manage your transporter activity.
+            </p>
+            <div className="plans-role-price">
+              <strong>$9.99</strong><span> / month after trial</span>
+            </div>
+            <details className="plans-role-details">
+              <summary>View subscription details <span>+</span></summary>
+              <ul>
+                <li><Icon name="check" size={17} /> Create a transporter profile</li>
+                <li><Icon name="check" size={17} /> Discover customer move requests</li>
+                <li><Icon name="check" size={17} /> Submit offers for available jobs</li>
+                <li><Icon name="check" size={17} /> Manage bookings and availability</li>
+              </ul>
+            </details>
+            <p className="plans-role-footnote">30-day free trial, followed by $9.99 per month.</p>
+          </article>
+        )}
+
+        {(!currentUser || pricingProfile?.accountType === 'BUSINESS') && (
+          <article className="plans-role-card">
+            <div className="plans-role-topline">
+              <span className="plans-role-kicker">BUSINESS TRANSPORTER</span>
+              <span className="plans-role-status">30-DAY FREE TRIAL</span>
+            </div>
+            <h3>MOVVAL <span>Business Transporter</span></h3>
+            <p className="plans-role-description">
+              Access transport opportunities through your business transporter account.
+            </p>
+            <div className="plans-role-price">
+              <strong>$19.99</strong><span> / month after trial</span>
+            </div>
+            <details className="plans-role-details">
+              <summary>View subscription details <span>+</span></summary>
+              <ul>
+                <li><Icon name="check" size={17} /> Create a transporter profile</li>
+                <li><Icon name="check" size={17} /> Discover customer move requests</li>
+                <li><Icon name="check" size={17} /> Submit offers for available jobs</li>
+                <li><Icon name="check" size={17} /> Manage bookings and availability</li>
+              </ul>
+            </details>
+            <p className="plans-role-footnote">30-day free trial, followed by $19.99 per month.</p>
+          </article>
+        )}
+      </div>
+    )}
+
+    {(!currentUser || pricingProfile?.role === 'TRANSPORTER') &&
+      (!currentUser ? pricingAudience === 'transporter' : true) && (
+      <p className="plans-role-terms">
+        After a trial or paid period expires, a three-day grace period applies.
+        Subscription access is restricted after the grace period until payment is confirmed.
+      </p>
+    )}
+  </div>
+</section>
 
         <section className="final-cta section-wrap">
           <div className="cta-symbol"><Icon name="globe" size={29} /></div>
