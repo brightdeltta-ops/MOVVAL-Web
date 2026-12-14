@@ -2693,6 +2693,10 @@ const handleViewAcceptedOffer = async () => {
           </span>
         </a>
         <p>Connecting customers and transporters.</p>
+        <nav className="footer-legal" aria-label="Legal">
+          <a href="/legal/customer-terms.html">Customer Terms of Service</a>
+          <a href="/legal/transporter-agreement.html">Independent Transporter Agreement</a>
+        </nav>
         <span className="footer-copy">© {new Date().getFullYear()} MOVVAL. All rights reserved.</span>
       </footer>
 
