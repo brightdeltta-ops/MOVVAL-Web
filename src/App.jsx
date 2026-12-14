@@ -2694,6 +2694,7 @@ const handleViewAcceptedOffer = async () => {
         </a>
         <p>Connecting customers and transporters.</p>
         <nav className="footer-legal" aria-label="Legal">
+          <a href="/support.html">Help &amp; Support</a>
           <a href="/legal/customer-terms.html">Customer Terms of Service</a>
           <a href="/legal/transporter-agreement.html">Independent Transporter Agreement</a>
         </nav>
