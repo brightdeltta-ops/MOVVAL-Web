@@ -285,7 +285,8 @@ function App() {
           setPricingProfile(snapshot.exists() ? snapshot.data() : {})
         }
       })
-      .catch(() => {
+      .catch((error) => {
+        console.error("MOVVAL homepage profile read failed:", error)
         if (active) setPricingProfile({})
       })
 
@@ -890,7 +891,7 @@ function App() {
 
         await setDoc(doc(db, 'users', result.user.uid), {
           uid: result.user.uid,
-          role: 'UNSELECTED',
+          role: role === 'transporter' ? 'TRANSPORTER' : 'CUSTOMER',
           name: authName.trim(),
           phone: authPhone.trim(),
           accountType,
@@ -2753,9 +2754,10 @@ const handleViewAcceptedOffer = async () => {
 
     {((authReady && !currentUser) || pricingProfile?.role === 'TRANSPORTER') &&
       ((authReady && !currentUser) ? pricingAudience === 'transporter' : true) && (
-      <div className="plans-role-grid">
-        {(!currentUser || pricingProfile?.accountType === 'INDIVIDUAL') && (
-          <article className="plans-role-card plans-role-card-featured">
+      <details className="plans-role-details plans-subscriptions-details">
+        <summary>View subscriptions <span>+</span></summary>
+        <div className="plans-role-grid">
+        <article className="plans-role-card plans-role-card-featured">
             <div className="plans-role-topline">
               <span className="plans-role-kicker">INDIVIDUAL TRANSPORTER</span>
               <span className="plans-role-status">30-DAY FREE TRIAL</span>
@@ -2768,7 +2770,7 @@ const handleViewAcceptedOffer = async () => {
               <strong>$9.99</strong><span> / month after trial</span>
             </div>
             <details className="plans-role-details">
-              <summary>View subscription details <span>+</span></summary>
+              <summary>View included features <span>+</span></summary>
               <ul>
                 <li><Icon name="check" size={17} /> Create a transporter profile</li>
                 <li><Icon name="check" size={17} /> Discover customer move requests</li>
@@ -2778,23 +2780,21 @@ const handleViewAcceptedOffer = async () => {
             </details>
             <p className="plans-role-footnote">30-day free trial, followed by $9.99 per month.</p>
           </article>
-        )}
 
-        {(!currentUser || pricingProfile?.accountType === 'BUSINESS') && (
-          <article className="plans-role-card">
+        <article className="plans-role-card">
             <div className="plans-role-topline">
               <span className="plans-role-kicker">BUSINESS TRANSPORTER</span>
               <span className="plans-role-status">30-DAY FREE TRIAL</span>
             </div>
             <h3>MOVVAL <span>Business Transporter</span></h3>
             <p className="plans-role-description">
-              Access transport opportunities through your business transporter account.
+              Find delivery opportunities and manage your transporter activity.
             </p>
             <div className="plans-role-price">
               <strong>$19.99</strong><span> / month after trial</span>
             </div>
             <details className="plans-role-details">
-              <summary>View subscription details <span>+</span></summary>
+              <summary>View included features <span>+</span></summary>
               <ul>
                 <li><Icon name="check" size={17} /> Create a transporter profile</li>
                 <li><Icon name="check" size={17} /> Discover customer move requests</li>
@@ -2804,8 +2804,8 @@ const handleViewAcceptedOffer = async () => {
             </details>
             <p className="plans-role-footnote">30-day free trial, followed by $19.99 per month.</p>
           </article>
-        )}
       </div>
+        </details>
     )}
 
     {(!currentUser || pricingProfile?.role === 'TRANSPORTER') &&
