@@ -20,6 +20,7 @@ import {
   where,
   updateDoc,
   runTransaction,
+  writeBatch,
   onSnapshot
 } from 'firebase/firestore'
 import OfferChat from './OfferChat'
@@ -1069,6 +1070,7 @@ function App() {
     const actionKey = `${move.id}:${offer.id}`
     setCustomerActionBusy(actionKey)
     setCustomerMessage("")
+    let competingOffersUpdateFailed = false
 
     try {
       if (decision === "DECLINED") {
@@ -1160,11 +1162,38 @@ function App() {
             createdAt: serverTimestamp()
           })
         })
+
+        // Mark competing pending offers after the booking succeeds.
+        try {
+          const customerOffersQuery = query(
+            collection(db, "offers"),
+            where("customerId", "==", currentUser.uid)
+          )
+          const customerOffersSnap = await getDocs(customerOffersQuery)
+
+          const competingOffers = customerOffersSnap.docs.filter((item) => {
+            const data = item.data()
+            return data.moveId === move.id && data.status === "PENDING"
+          })
+
+          if (competingOffers.length > 0) {
+            const batch = writeBatch(db)
+            competingOffers.forEach((item) => {
+              batch.update(item.ref, { status: "NOT_SELECTED" })
+            })
+            await batch.commit()
+          }
+        } catch (error) {
+          console.error("MOVVAL competing offers update failed:", error)
+          competingOffersUpdateFailed = true
+        }
       }
 
       setCustomerMessage(
         decision === "ACCEPTED"
-          ? "Offer accepted. Your move is FULLY BOOKED."
+          ? competingOffersUpdateFailed
+            ? "Your move is booked, but some other offers could not be closed. Please contact support."
+            : "Offer accepted. Your move is FULLY BOOKED."
           : "Offer declined successfully."
       )
 
