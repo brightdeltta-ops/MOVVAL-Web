@@ -1760,39 +1760,44 @@ useEffect(() => {
       }))
 
       const offersWithBookingDetails = await Promise.all(
-        ownOffers.map(async (offer) => {
-          if (offer.status !== "ACCEPTED" || !offer.moveId) {
-            return offer
-          }
+  ownOffers.map(async (offer) => {
+    if (offer.status !== "ACCEPTED" || !offer.moveId) {
+      return null
+    }
 
-          try {
-            const moveSnap = await getDoc(doc(db, "moves", offer.moveId))
+    try {
+      const moveSnap = await getDoc(doc(db, "moves", offer.moveId))
 
-            if (!moveSnap.exists()) return offer
+      if (!moveSnap.exists()) return null
 
-            const bookedMove = moveSnap.data()
+      const bookedMove = moveSnap.data()
 
-            if (bookedMove.transporterId !== currentUser.uid) {
-              return offer
-            }
+      if (
+        bookedMove.transporterId !== currentUser.uid ||
+        !["BOOKED", "PICKUP_CONFIRMED"].includes(bookedMove.status)
+      ) {
+        return null
+      }
 
-            return {
-              ...offer,
-              customerName: bookedMove.customerName || "",
-              customerPhone: bookedMove.customerPhone || ""
-            }
-          } catch (error) {
-            console.error(
-              "MOVVAL accepted booking details failed to load:",
-              error
-            )
-            return offer
-          }
-        })
+      return {
+        ...offer,
+        customerName: bookedMove.customerName || "",
+        customerPhone: bookedMove.customerPhone || ""
+      }
+    } catch (error) {
+      console.error(
+        "MOVVAL accepted booking details failed to load:",
+        error
       )
+      return null
+    }
+  })
+)
 
-      setTransporterOffers(
-        offersWithBookingDetails.sort((a, b) => {
+const activeTransporterJobs = offersWithBookingDetails.filter(Boolean)
+
+setTransporterOffers(
+        activeTransporterJobs.sort((a, b) => {
           const priority = {
             PENDING: 1,
             ACCEPTED: 2,
@@ -1857,7 +1862,7 @@ useEffect(() => {
       const availableJobs = (
 jobsSnap.docs
           .map(item => ({ id: item.id, ...item.data() }))
-          .filter(item => item.customerId !== currentUser.uid)
+          .filter(item => item.customerId !== currentUser.uid && item.createdAt?.toMillis?.() >= Date.now() - 7 * 24 * 60 * 60 * 1000)
 
       .map(item => ({
         ...item,
