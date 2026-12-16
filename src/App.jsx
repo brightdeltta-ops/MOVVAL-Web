@@ -179,6 +179,15 @@ function App() {
   const [authMessage, setAuthMessage] = useState('')
   const [currentUser, setCurrentUser] = useState(null)
   const [authReady, setAuthReady] = useState(false)
+
+  // Authenticated workflows use the role saved in Firestore.
+  const activeRole = !currentUser
+    ? role
+    : pricingProfile?.role === "TRANSPORTER"
+      ? "transporter"
+      : pricingProfile?.role === "CUSTOMER"
+        ? "customer"
+        : null
   const [qrBusinessId, setQrBusinessId] = useState("")
   const [qrBusiness, setQrBusiness] = useState(null)
   const [qrBusinessLoading, setQrBusinessLoading] = useState(false)
@@ -266,11 +275,13 @@ function App() {
 
   useEffect(() => {
     return onAuthStateChanged(auth, (user) => {
+      setPricingProfile(user ? undefined : null)
       setCurrentUser(user)
       setAuthReady(true)
     })
   }, [])
-  // Read the saved account role for the homepage pricing display.
+  // Load the authenticated user's saved profile.
+  // Retry briefly because registration and the first auth event can overlap.
   useEffect(() => {
     if (!currentUser) {
       setPricingProfile(null)
@@ -280,16 +291,32 @@ function App() {
     let active = true
     setPricingProfile(undefined)
 
-    getDoc(doc(db, "users", currentUser.uid))
-      .then((snapshot) => {
-        if (active) {
-          setPricingProfile(snapshot.exists() ? snapshot.data() : {})
+    const loadProfile = async () => {
+      try {
+        for (let attempt = 0; attempt < 6; attempt++) {
+          const snapshot = await getDoc(doc(db, "users", currentUser.uid))
+
+          if (snapshot.exists()) {
+            if (active) setPricingProfile(snapshot.data())
+            return
+          }
+
+          if (attempt < 5) {
+            await new Promise(resolve => setTimeout(resolve, 500))
+          }
         }
-      })
-      .catch((error) => {
+
+        if (active) {
+          console.error("MOVVAL profile document was not found after retries.")
+          setPricingProfile({})
+        }
+      } catch (error) {
         console.error("MOVVAL homepage profile read failed:", error)
         if (active) setPricingProfile({})
-      })
+      }
+    }
+
+    loadProfile()
 
     return () => {
       active = false
@@ -394,7 +421,7 @@ function App() {
   const liveOfferStatuses = useRef(new Map())
 
   useEffect(() => {
-    if (!currentUser) {
+    if (!currentUser || !activeRole) {
       liveOfferStatuses.current.clear()
       return
     }
@@ -402,7 +429,7 @@ function App() {
     let initialized = false
     liveOfferStatuses.current.clear()
 
-    const offersQuery = role === "transporter"
+    const offersQuery = activeRole === "transporter"
       ? query(
           collection(db, "offers"),
           where("transporterId", "==", currentUser.uid)
@@ -416,7 +443,7 @@ function App() {
       offersQuery,
       (snapshot) => {
         // Keep customer offers synchronized with Firestore in real time.
-        if (role === "customer") {
+        if (activeRole === "customer") {
           const liveOffers = snapshot.docs.map((item) => ({
             id: item.id,
             ...item.data()
@@ -444,7 +471,7 @@ function App() {
 
           liveOfferStatuses.current.set(change.doc.id, currentStatus)
 
-          if (role === "customer" && change.type === "added") {
+          if (activeRole === "customer" && change.type === "added") {
           const price = offer.price ? ` for ${offer.price}` : ""
           setIncomingOfferAlert({ id: change.doc.id, ...offer })
           showNotice(
@@ -453,7 +480,7 @@ function App() {
           return
         }
 
-          if (role === "transporter" && change.type === "modified" &&
+          if (activeRole === "transporter" && change.type === "modified" &&
               previousStatus === "PENDING" &&
               ["ACCEPTED", "DECLINED", "WITHDRAWN"].includes(currentStatus)) {
             const messages = {
@@ -474,11 +501,11 @@ function App() {
     )
 
     return () => unsubscribe()
-  }, [currentUser, role])
+  }, [currentUser, activeRole])
 
   // Private live GPS publishing for verified active bookings.
   useEffect(() => {
-    if (!currentUser || role !== "transporter") return
+    if (!currentUser || activeRole !== "transporter") return
     if (!navigator.geolocation) return
 
     let disposed = false
@@ -627,11 +654,11 @@ function App() {
       moveUnsubscribers.forEach((unsubscribe) => unsubscribe())
       moveUnsubscribers.clear()
     }
-  }, [currentUser, role])
+  }, [currentUser, activeRole])
 
   // MOVVAL customer booked-route loader.
   useEffect(() => {
-    if (!currentUser || role !== "customer") return
+    if (!currentUser || activeRole !== "customer") return
 
     let cancelled = false
 
@@ -783,11 +810,11 @@ function App() {
     return () => {
       cancelled = true
     }
-  }, [currentUser, role, customerMoves])
+  }, [currentUser, activeRole, customerMoves])
 
   // Subscribe customers to private live locations for active bookings.
   useEffect(() => {
-    if (!currentUser || role !== "customer") {
+    if (!currentUser || activeRole !== "customer") {
       setCustomerTracking({})
       return
     }
@@ -854,7 +881,7 @@ function App() {
     return () => {
       unsubscribers.forEach((unsubscribe) => unsubscribe())
     }
-  }, [currentUser, role, customerMoves])
+  }, [currentUser, activeRole, customerMoves])
 
   const openAuth = (mode = 'login') => {
     setAuthMode(mode)
@@ -904,6 +931,19 @@ function App() {
           status: 'active'
         })
 
+
+        setPricingProfile({
+          uid: result.user.uid,
+          role: role === 'transporter' ? 'TRANSPORTER' : 'CUSTOMER',
+          name: authName.trim(),
+          phone: authPhone.trim(),
+          accountType,
+          ...(accountType === "BUSINESS" && {
+            businessName: businessName.trim(),
+            businessCategory
+          }),
+          status: 'active'
+        })
         setAuthMessage('Account and profile created successfully!')
       } else {
         await signInWithEmailAndPassword(
@@ -1802,7 +1842,7 @@ function App() {
 jobsSnap.docs
           .map(item => ({ id: item.id, ...item.data() }))
           .filter(item => item.customerId !== currentUser.uid)
-          
+
       .map(item => ({
         ...item,
         distanceKm: getJobDistance(item)
@@ -1878,7 +1918,7 @@ jobsSnap.docs
   }
 
   const calculateRoadDistance = async (job) => {
-    
+
 
     if (roadRoutes[job.id]?.routeGeometry || roadRouteBusy) return
 
@@ -2551,7 +2591,7 @@ const handleViewAcceptedOffer = async () => {
           </div>
         </section>
 
-        
+
 
         <section className="global-logistics-section" aria-label="MOVVAL global logistics vision">
   <div className="global-logistics-inner">
@@ -3353,7 +3393,7 @@ const handleViewAcceptedOffer = async () => {
               </section>
             )}
 
-  
+
 {customerAccountType === "BUSINESS" && (
             <section className="business-delivery-link">
               <h3>Business Delivery Link</h3>
