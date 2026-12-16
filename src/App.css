@@ -4135,3 +4135,185 @@
     color: #d8e4ea;
   }
 }
+
+
+/* MOVVAL floating live request notification */
+.customer-live-alert {
+  position: fixed;
+  z-index: 9999;
+  top: calc(82px + env(safe-area-inset-top));
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(520px, calc(100% - 24px));
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 18px 16px;
+  color: #fff;
+  background: linear-gradient(125deg, #071a2d, #102d43);
+  border: 2px solid #e83e4b;
+  border-radius: 18px;
+  box-shadow: 0 14px 42px rgba(0,0,0,.48), 0 0 24px rgba(232,62,75,.22);
+  animation: movval-live-alert-in .42s cubic-bezier(.2,.8,.2,1) both,
+             movval-alert-border 2.8s ease forwards;
+}
+
+.customer-live-alert__signal {
+  width: 44px;
+  height: 44px;
+  flex: 0 0 44px;
+  display: grid;
+  place-items: center;
+  border-radius: 14px;
+  background: rgba(255,255,255,.09);
+}
+
+.customer-live-alert__signal span {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #ff394d;
+  box-shadow: 0 0 0 7px rgba(255,57,77,.17), 0 0 20px rgba(255,57,77,.9);
+  animation: movval-red-pulse 1.2s ease-in-out infinite;
+}
+
+.customer-live-alert__content {
+  min-width: 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.customer-live-alert__content strong {
+  color: #69f0a8;
+  font-size: 13px;
+  font-weight: 900;
+  letter-spacing: 1.1px;
+}
+
+.customer-live-alert__content > span {
+  color: #fff;
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.customer-live-alert__offers {
+  min-width: 58px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  padding: 9px 10px;
+  border: 1px solid rgba(83,239,159,.55);
+  border-radius: 13px;
+  background: rgba(37,210,119,.18);
+}
+
+.customer-live-alert__offers strong {
+  color: #75ffb1;
+  font-size: 25px;
+  font-weight: 900;
+  line-height: 1;
+  animation: movval-count-pop .35s ease both;
+}
+
+.customer-live-alert__offers span {
+  color: #ffffff;
+  font-size: 9px;
+  font-weight: 900;
+  letter-spacing: .9px;
+  animation: movval-offers-flick 1.8s ease-in-out infinite;
+}
+
+@keyframes movval-offers-flick {
+  0%, 70%, 100% { transform: translateY(0); opacity: 1; }
+  78% { transform: translateY(-5px); opacity: .65; }
+  86% { transform: translateY(0); opacity: 1; }
+}
+
+.customer-live-alert__close {
+  align-self: flex-start;
+  padding: 0 2px;
+  border: 0;
+  background: transparent;
+  color: rgba(255,255,255,.8);
+  font-size: 24px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.customer-live-alert.is-booked {
+  border-color: #35ed91;
+  background: linear-gradient(125deg, #073b2c, #07563a);
+  box-shadow: 0 14px 42px rgba(0,0,0,.4), 0 0 28px rgba(53,237,145,.35);
+  animation: movval-booking-confirmed .45s ease both;
+}
+
+.customer-live-alert.is-booked .customer-live-alert__signal {
+  background: rgba(54,223,145,.2);
+}
+
+.customer-live-alert.is-booked .customer-live-alert__signal span {
+  background: #48ff9b;
+  box-shadow: 0 0 0 7px rgba(72,255,155,.17), 0 0 22px rgba(72,255,155,.9);
+  animation: movval-live-pulse 1.7s ease-in-out infinite;
+}
+
+@keyframes movval-live-alert-in {
+  from { opacity: 0; transform: translate(-50%,-16px) scale(.96); }
+  to { opacity: 1; transform: translate(-50%,0) scale(1); }
+}
+
+@keyframes movval-alert-border {
+  0%, 35% { border-color: #ff394d; }
+  100% { border-color: #35ed91; }
+}
+
+@keyframes movval-red-pulse {
+  0%,100% { background: #ff263f; box-shadow: 0 0 0 7px rgba(255,38,63,.25), 0 0 24px rgba(255,38,63,1); transform: scale(1); }
+  50% { background: #ff263f; box-shadow: 0 0 0 11px rgba(255,38,63,.08), 0 0 30px rgba(255,38,63,.9); transform: scale(.88); }
+}
+
+@keyframes movval-alert-signal {
+  0%, 35% {
+    background: #ff394d;
+    box-shadow: 0 0 0 7px rgba(255,57,77,.2), 0 0 22px rgba(255,57,77,.95);
+  }
+  100% {
+    background: #48ff9b;
+    box-shadow: 0 0 0 7px rgba(72,255,155,.18), 0 0 22px rgba(72,255,155,.95);
+  }
+}
+
+@keyframes movval-live-pulse {
+  0%,100% { transform: scale(1); opacity: 1; }
+  50% { transform: scale(.78); opacity: .7; }
+}
+
+@keyframes movval-count-pop {
+  from { transform: scale(1.35); opacity: .45; }
+  to { transform: scale(1); opacity: 1; }
+}
+
+@keyframes movval-booking-confirmed {
+  0% { transform: translate(-50%,0) scale(.96); }
+  65% { transform: translate(-50%,0) scale(1.025); }
+  100% { transform: translate(-50%,0) scale(1); }
+}
+
+@media (max-width: 420px) {
+  .customer-live-alert {
+    gap: 9px;
+    padding: 15px 11px;
+  }
+  .customer-live-alert__signal {
+    width: 38px;
+    height: 38px;
+    flex-basis: 38px;
+  }
+  .customer-live-alert__content strong { font-size: 11px; }
+  .customer-live-alert__content > span { font-size: 12px; }
+  .customer-live-alert__offers { min-width: 48px; padding: 8px 7px; }
+}

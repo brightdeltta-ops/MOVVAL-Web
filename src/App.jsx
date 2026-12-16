@@ -242,6 +242,14 @@ function App() {
 
   const [customerActionBusy, setCustomerActionBusy] = useState("")
   const [incomingOfferAlert, setIncomingOfferAlert] = useState(null)
+const [customerLiveAlert, setCustomerLiveAlert] = useState(null)
+
+useEffect(() => {
+  if (customerLiveAlert?.phase !== "BOOKED") return
+  const timer = window.setTimeout(() => setCustomerLiveAlert(null), 4500)
+  return () => window.clearTimeout(timer)
+}, [customerLiveAlert?.phase, customerLiveAlert?.moveId])
+
   const [highlightedOfferId, setHighlightedOfferId] = useState("")
 
 
@@ -1229,7 +1237,14 @@ function App() {
         }
       }
 
-      setCustomerMessage(
+      if (decision === "ACCEPTED") {
+          setCustomerLiveAlert((current) =>
+            current?.moveId === move.id
+              ? { ...current, phase: "BOOKED", transporterName: offer.transporterName }
+              : current
+          )
+        }
+        setCustomerMessage(
         decision === "ACCEPTED"
           ? competingOffersUpdateFailed
             ? "Your move is booked, but some other offers could not be closed. Please contact support."
@@ -1591,7 +1606,7 @@ function App() {
         role: "CUSTOMER"
       })
 
-      await addDoc(collection(db, "moves"), {
+      const newMoveRef = await addDoc(collection(db, "moves"), {
         customerId: currentUser.uid,
         ...(qrBusiness && {
           businessId: qrBusiness.id,
@@ -1610,6 +1625,7 @@ function App() {
       })
 
       await loadCustomerWorkspace()
+      setCustomerLiveAlert({ moveId: newMoveRef.id, phase: "LIVE" })
       setMoveOpen(false)
       setMovePickup("")
       setMovePickupLatitude(null)
@@ -1621,7 +1637,7 @@ function App() {
       setMoveDestination("")
       setMoveGoods("")
       setMoveBudget("")
-      showNotice("Your move request was posted successfully and is open for offers.")
+
     } catch (error) {
       console.error("MOVVAL move request failed:", error)
       setMoveMessage(
@@ -3523,9 +3539,9 @@ const handleViewAcceptedOffer = async () => {
               const moveOffers = customerOffers.filter(
                 offer => offer.moveId === move.id
               )
+              const moveStatus = move.status || "OPEN_FOR_OFFERS"
 
-              const moveStatus = move.status || "UNKNOWN"
-              const moveStatusClass = moveStatus.toLowerCase().replaceAll("_", "-")
+  const moveStatusClass = moveStatus.toLowerCase().replaceAll("_", "-")
               const moveStatusLabel =
                 moveStatus === "OPEN_FOR_OFFERS"
                   ? "WAITING FOR OFFERS"
@@ -3548,6 +3564,8 @@ const handleViewAcceptedOffer = async () => {
                     </strong>
                   </div>
                   <p><strong>Offers received:</strong> {moveOffers.length}</p>
+
+
                   {["BOOKED", "PICKUP_CONFIRMED"].includes(moveStatus) && (
                     <div className="customer-live-tracking">
                       <h4>LIVE DELIVERY TRACKING</h4>
@@ -4143,7 +4161,41 @@ const handleViewAcceptedOffer = async () => {
         </div>
       ), document.body)}
 
-            {notice && (
+            {customerLiveAlert && activeRole === "customer" && (
+        <div
+          className={`customer-live-alert ${customerLiveAlert.phase === "BOOKED" ? "is-booked" : ""}`}
+          role="status"
+          aria-live="polite"
+        >
+          <div className="customer-live-alert__signal"><span /></div>
+          <div className="customer-live-alert__content">
+            <strong>
+              {customerLiveAlert.phase === "BOOKED" ? "BOOKING CONFIRMED" : "YOUR REQUEST IS LIVE"}
+            </strong>
+            <span>
+              {customerLiveAlert.phase === "BOOKED"
+                ? `Your move${customerLiveAlert.transporterName ? ` with ${customerLiveAlert.transporterName}` : ""} is now booked.`
+                : "MOVVAL is monitoring your request for transporter offers."}
+            </span>
+          </div>
+          {customerLiveAlert.phase === "LIVE" && (
+            <div className="customer-live-alert__offers">
+              <strong key={customerOffers.filter(item => item.moveId === customerLiveAlert.moveId).length}>
+                {customerOffers.filter(item => item.moveId === customerLiveAlert.moveId).length}
+              </strong>
+              <span>OFFERS</span>
+            </div>
+          )}
+          <button
+            type="button"
+            className="customer-live-alert__close"
+            aria-label="Dismiss notification"
+            onClick={() => setCustomerLiveAlert(null)}
+          >×</button>
+        </div>
+      )}
+
+      {notice && (
         <div className="notice-backdrop" role="presentation" onClick={() => { setNotice(''); setIncomingOfferAlert(null) }}>
           <div className="notice-dialog" role="dialog" aria-modal="true" aria-label="MOVVAL information" onClick={(event) => event.stopPropagation()}>
             <span className="notice-icon"><Icon name="truck" size={25} /></span>
