@@ -4317,3 +4317,54 @@
   .customer-live-alert__content > span { font-size: 12px; }
   .customer-live-alert__offers { min-width: 48px; padding: 8px 7px; }
 }
+
+/* MOVVAL Shop discovery card */
+.business-shop-discovery {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 14px 0 20px;
+  padding: 16px 20px;
+  border: 1px solid #dce9e3;
+  border-radius: 16px;
+  background: #f5faf7;
+}
+
+.business-shop-discovery h3 {
+  margin: 8px 0;
+  color: #142640;
+}
+
+.business-shop-discovery p {
+  margin: 0;
+  color: #68758a;
+  line-height: 1.6;
+}
+
+.business-shop-discovery a {
+  display: inline-block;
+  padding: 12px 18px;
+  border-radius: 10px;
+  background: #142640;
+  color: #fff;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.business-shop-discovery a:hover {
+  background: #1d385c;
+}
+
+@media (max-width: 600px) {
+  .business-shop-discovery {
+    padding: 18px;
+  }
+
+  .business-shop-discovery a {
+    width: 100%;
+    box-sizing: border-box;
+    text-align: center;
+  }
+}

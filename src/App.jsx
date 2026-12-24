@@ -3455,6 +3455,19 @@ const handleViewAcceptedOffer = async () => {
             </section>
             )}
 
+            {customerAccountType === "BUSINESS" && (
+              <section className="business-shop-discovery">
+                <div>
+                  <span className="business-dashboard-label">EXPLORE THE MOVVAL ECOSYSTEM</span>
+                  <h3>Discover MOVVAL Shop</h3>
+                  <p>Showcase your products, publish prices and reach more customers through MOVVAL Shop.</p>
+                </div>
+                <a href="https://movval-shop.pages.dev" target="_blank" rel="noreferrer">
+                  Explore MOVVAL Shop →
+                </a>
+              </section>
+            )}
+
             <div className="transporter-tabs customer-tabs">
               <button
                 type="button"
