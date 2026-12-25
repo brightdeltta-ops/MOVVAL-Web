@@ -939,6 +939,17 @@ useEffect(() => {
           status: 'active'
         })
 
+          if (role !== 'transporter') {
+            setCustomerAccountType(accountType)
+            setCustomerBusinessName(
+              accountType === "BUSINESS" ? businessName.trim() : ""
+            )
+            setCustomerBusinessCategory(
+              accountType === "BUSINESS" ? businessCategory : ""
+            )
+            setCustomerPhone(authPhone.trim())
+          }
+
 
         setPricingProfile({
           uid: result.user.uid,
