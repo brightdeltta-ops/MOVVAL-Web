@@ -4041,11 +4041,6 @@ const handleViewAcceptedOffer = async () => {
                     </h4>
                     <p className="transporter-job-goods"><strong>GOODS</strong> {job.goods || "Not specified"}</p>
           <p className="transporter-help"><strong>🕒 Posted:</strong> {formatMovvalTime(job.createdAt)}</p>
-                    <p className="transporter-help transporter-job-distance">
-                      📍 {Number.isFinite(job.distanceKm)
-                        ? `${job.distanceKm.toFixed(1)} km away`
-                        : "Distance unavailable"}
-                    </p>
                     <div className="transporter-road-distance">
                       {roadRoutes[job.id]?.success ? (
                         <p className="transporter-help" role="status">
