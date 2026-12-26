@@ -4368,3 +4368,70 @@
     text-align: center;
   }
 }
+
+/* Prominent customer workspace navigation */
+.customer-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.customer-tabs button:not(:first-child) {
+  min-height: 58px;
+  padding: 13px 12px;
+  border: 2px solid #173b36;
+  border-radius: 12px;
+  background: #ffffff;
+  color: #173b36;
+  font-size: 13px;
+  font-weight: 800;
+  line-height: 1.4;
+  box-shadow: 0 3px 8px rgba(23, 59, 54, 0.10);
+}
+
+.customer-tabs button:not(:first-child).active {
+  background: #173b36;
+  border-color: #173b36;
+  color: #ffffff;
+  box-shadow: 0 4px 12px rgba(23, 59, 54, 0.22);
+}
+
+@media (max-width: 600px) {
+  .customer-tabs {
+    grid-template-columns: 1fr;
+  }
+
+  .customer-tabs button:not(:first-child) {
+    min-height: 54px;
+    font-size: 14px;
+  }
+}
+
+
+/* MOVVAL conversation UI polish */
+.offer-chat-empty {
+  padding: 16px 12px;
+  border: 1px dashed #d5e2de;
+  border-radius: 9px;
+  background: #fff;
+  line-height: 1.5;
+  text-align: center;
+}
+
+.offer-chat-message {
+  box-shadow: 0 1px 3px rgba(20, 50, 44, 0.05);
+}
+
+.offer-chat-form textarea {
+  line-height: 1.5;
+}
+
+.offer-chat-footer span {
+  font-variant-numeric: tabular-nums;
+}
+
+.offer-chat-empty-state {
+  color: #24558a;
+  background: #eef6ff;
+  border: 1px solid #bfd8f5;
+}

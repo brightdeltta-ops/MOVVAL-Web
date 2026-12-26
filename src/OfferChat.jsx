@@ -105,7 +105,7 @@ export default function OfferChat({ offer, currentUser, otherName }) {
     <section className="offer-chat" aria-label="Offer conversation">
       <div className="offer-chat-heading">
         <h4>Conversation</h4>
-        <span>With {otherName || 'the other participant'}</span>
+        <span>Chat with {otherName || 'the other participant'}</span>
       </div>
 
       <button
@@ -115,7 +115,7 @@ export default function OfferChat({ offer, currentUser, otherName }) {
         aria-controls={`offer-chat-content-${offerId}`}
         onClick={() => setExpanded((value) => !value)}
       >
-        {expanded ? 'Hide conversation' : '💬 View conversation'}
+        {expanded ? 'Close conversation' : '💬 Open conversation'}
       </button>
 
       {expanded && (
@@ -124,8 +124,8 @@ export default function OfferChat({ offer, currentUser, otherName }) {
         {loading ? (
           <p className="offer-chat-empty">Loading conversation...</p>
         ) : messages.length === 0 ? (
-          <p className="offer-chat-empty">
-            No messages yet. Start the conversation about this offer.
+          <p className="offer-chat-empty offer-chat-empty-state">
+            No messages yet. Send a message to discuss this booking, pickup or delivery.
           </p>
         ) : (
           messages.map((message) => {
@@ -161,14 +161,14 @@ export default function OfferChat({ offer, currentUser, otherName }) {
 
       <form className="offer-chat-form" onSubmit={handleSend}>
         <label className="offer-chat-label" htmlFor={`chat-${offerId}`}>
-          Your message
+          Write a message
         </label>
 
         <textarea
           id={`chat-${offerId}`}
           value={draft}
           onChange={(event) => setDraft(event.target.value)}
-          placeholder="Discuss the offer, pickup time or delivery..."
+          placeholder="Type your message here..."
           maxLength={2000}
           rows={3}
           required
@@ -176,7 +176,7 @@ export default function OfferChat({ offer, currentUser, otherName }) {
         />
 
         <div className="offer-chat-footer">
-          <span>{draft.length}/2000</span>
+          <span>{draft.length} / 2,000 characters</span>
 
           <button
             className="button button-primary"

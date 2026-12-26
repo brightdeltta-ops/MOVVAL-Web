@@ -268,6 +268,11 @@ useEffect(() => {
   const [highlightedAcceptedOfferId, setHighlightedAcceptedOfferId] = useState("")
   const [transporterPhone, setTransporterPhone] = useState("")
   const [transporterName, setTransporterName] = useState("")
+  const [transporterOperatingLocation, setTransporterOperatingLocation] = useState("")
+  const [transporterVehicleType, setTransporterVehicleType] = useState("")
+  const [transporterCarryingCapacity, setTransporterCarryingCapacity] = useState("")
+  const [transporterNationalId, setTransporterNationalId] = useState("")
+  const [transporterDriversLicence, setTransporterDriversLicence] = useState("")
   const [transporterAvailability, setTransporterAvailability] = useState("AVAILABLE")
   const [transporterLatitude, setTransporterLatitude] = useState(null)
   const [transporterLongitude, setTransporterLongitude] = useState(null)
@@ -316,6 +321,7 @@ useEffect(() => {
 
         if (active) {
           console.error("MOVVAL profile document was not found after retries.")
+
           setPricingProfile({})
         }
       } catch (error) {
@@ -1290,6 +1296,32 @@ useEffect(() => {
     }
   }
 
+  const handleCustomerDeliveryConfirmation = async (move) => {
+    if (
+      !currentUser ||
+      !move?.id ||
+      move.customerId !== currentUser.uid ||
+      move.status !== "DELIVERY_AWAITING_CONFIRMATION" ||
+      customerActionBusy
+    ) return
+
+    setCustomerActionBusy(`delivery:${move.id}`)
+    setCustomerMessage("")
+
+    try {
+      await updateDoc(doc(db, "moves", move.id), {
+        status: "DELIVERED"
+      })
+      await loadCustomerWorkspace()
+      setCustomerMessage("Delivery confirmed. Thank you.")
+    } catch (error) {
+      console.error("MOVVAL delivery confirmation failed:", error)
+      setCustomerMessage("Could not confirm receipt. Please try again.")
+    } finally {
+      setCustomerActionBusy("")
+    }
+  }
+
   const capturePickupLocation = () => {
     if (!navigator.geolocation) {
       setPickupGpsMessage("Location services are not supported by this browser.")
@@ -1734,6 +1766,19 @@ useEffect(() => {
       setTransporterName(profile.name || currentUser.displayName || "")
       setTransporterPhone(profile.phone || "")
 
+      const privateProfileSnap = await getDoc(
+        doc(db, "transporterPrivateProfiles", currentUser.uid)
+      )
+      const privateProfile = privateProfileSnap.exists()
+        ? privateProfileSnap.data()
+        : {}
+
+      setTransporterOperatingLocation(privateProfile.operatingLocation || "")
+      setTransporterVehicleType(privateProfile.vehicleType || "")
+      setTransporterCarryingCapacity(privateProfile.carryingCapacity || "")
+      setTransporterNationalId(privateProfile.nationalIdNumber || "")
+      setTransporterDriversLicence(privateProfile.driversLicenceNumber || "")
+
       let availability = "AVAILABLE"
     const availabilityRef = doc(db, "transporterProfiles", currentUser.uid)
       let availabilitySnap = await getDoc(availabilityRef)
@@ -1785,7 +1830,7 @@ useEffect(() => {
 
       if (
         bookedMove.transporterId !== currentUser.uid ||
-        !["BOOKED", "PICKUP_CONFIRMED"].includes(bookedMove.status)
+        !["BOOKED", "PICKUP_CONFIRMED", "DELIVERY_AWAITING_CONFIRMATION"].includes(bookedMove.status)
       ) {
         return null
       }
@@ -1793,7 +1838,8 @@ useEffect(() => {
       return {
         ...offer,
         customerName: bookedMove.customerName || "",
-        customerPhone: bookedMove.customerPhone || ""
+        customerPhone: bookedMove.customerPhone || "",
+        bookingStatus: bookedMove.status
       }
     } catch (error) {
       console.error(
@@ -1994,6 +2040,37 @@ jobsSnap.docs
     }
   }
 
+  const handleTransporterDeliveryComplete = async (offer) => {
+    if (
+      !currentUser ||
+      !offer?.moveId ||
+      offer.status !== "ACCEPTED" ||
+      !["BOOKED", "PICKUP_CONFIRMED"].includes(offer.bookingStatus) ||
+      transporterBusy
+    ) return
+
+    const confirmed = window.confirm(
+      "Mark this delivery as completed and ask the customer to confirm receipt?"
+    )
+    if (!confirmed) return
+
+    setTransporterBusy(true)
+    setTransporterMessage("")
+
+    try {
+      await updateDoc(doc(db, "moves", offer.moveId), {
+        status: "DELIVERY_AWAITING_CONFIRMATION"
+      })
+      await loadTransporterWorkspace()
+      setTransporterMessage("Delivery marked complete. Waiting for customer confirmation.")
+    } catch (error) {
+      console.error("MOVVAL delivery completion failed:", error)
+      setTransporterMessage("Could not update delivery status. Please try again.")
+    } finally {
+      setTransporterBusy(false)
+    }
+  }
+
   const handleTransporterOfferWithdraw = async (offer) => {
   if (!currentUser || !offer?.id || offer.status !== "PENDING") return
 
@@ -2088,6 +2165,16 @@ const handleTransporterAvailabilityChange = async (nextAvailability) => {
         phone,
         role: "TRANSPORTER"
       })
+
+      await setDoc(doc(db, "transporterPrivateProfiles", currentUser.uid), {
+        uid: currentUser.uid,
+        operatingLocation: transporterOperatingLocation.trim(),
+        vehicleType: transporterVehicleType,
+        carryingCapacity: transporterCarryingCapacity.trim(),
+        nationalIdNumber: transporterNationalId.trim(),
+        driversLicenceNumber: transporterDriversLicence.trim(),
+        updatedAt: serverTimestamp()
+      }, { merge: true })
 
       setTransporterName(name)
       setTransporterPhone(phone)
@@ -3499,7 +3586,7 @@ const handleViewAcceptedOffer = async () => {
                 className={customerTab === "offers" ? "active" : ""}
                 onClick={() => setCustomerTab("offers")}
               >
-                OFFERS FROM TRANSPORTERS ({customerOffers.length})
+                OFFERS FROM TRANSPORTERS ({customerOffers.filter(offer => offer.status === "PENDING").length})
               </button>
               <button
                 type="button"
@@ -3576,6 +3663,10 @@ const handleViewAcceptedOffer = async () => {
                   ? "WAITING FOR OFFERS"
                   : moveStatus === "BOOKED"
                     ? "FULLY BOOKED"
+                    : moveStatus === "DELIVERY_AWAITING_CONFIRMATION"
+                  ? "AWAITING YOUR CONFIRMATION"
+                  : moveStatus === "DELIVERED"
+                    ? "DELIVERED – CONFIRMED"
                     : moveStatus.replaceAll("_", " ")
 
               return (
@@ -3595,53 +3686,14 @@ const handleViewAcceptedOffer = async () => {
                   <p><strong>Offers received:</strong> {moveOffers.length}</p>
 
 
-                  {["BOOKED", "PICKUP_CONFIRMED"].includes(moveStatus) && (
-                    <div className="customer-live-tracking">
-                      <h4>LIVE DELIVERY TRACKING</h4>
-
-                      {customerTrackingRoutes[move.id] ? (
-                        <RouteMap
-                          routeGeometry={customerTrackingRoutes[move.id]}
-                          pickupLatitude={customerTrackingCoordinates[move.id]?.pickupLatitude ?? Number(move.pickupLatitude)}
-                          pickupLongitude={customerTrackingCoordinates[move.id]?.pickupLongitude ?? Number(move.pickupLongitude)}
-                          destinationLatitude={customerTrackingCoordinates[move.id]?.destinationLatitude ?? Number(move.destinationLatitude)}
-                          destinationLongitude={customerTrackingCoordinates[move.id]?.destinationLongitude ?? Number(move.destinationLongitude)}
-                          liveTransporterLatitude={customerTracking[move.id]?.latitude ?? null}
-                          liveTransporterLongitude={customerTracking[move.id]?.longitude ?? null}
-                          showStreetZoom={true}
-                        />
-                      ) : (
-                        <>
-                                <p>{customerTrackingRouteErrors[move.id] ? `Route error: ${customerTrackingRouteErrors[move.id]}` : "Loading your delivery route..."}</p>
-                                <p style={{ fontSize: "12px", overflowWrap: "anywhere" }}>
-                                  Route diagnostic: {JSON.stringify({
-                                    pickupLatitude: move.pickupLatitude ?? null,
-                                    pickupLongitude: move.pickupLongitude ?? null,
-                                    destinationLatitude: move.destinationLatitude ?? null,
-                                    destinationLongitude: move.destinationLongitude ?? null
-                                  })}
-                                </p>
-                              </>
-                      )}
-
-                      {customerTracking[move.id] ? (
-                        <p>
-                          <strong>Last GPS update:</strong>{" "}
-                          {formatMovvalTime(customerTracking[move.id].updatedAt)}
-                        </p>
-                      ) : (
-                        <p>Waiting for the transporter’s first GPS update...</p>
-                      )}
-                    </div>
-                  )}
-                </section>
+                                  </section>
               )
             })}
 
             {!customerBusy &&
               (customerTab === "offers" || customerTab === "accepted") &&
               customerOffers.filter(offer =>
-                customerTab === "accepted" ? offer.status === "ACCEPTED" : true
+                customerTab === "accepted" ? offer.status === "ACCEPTED" : offer.status === "PENDING"
               ).length === 0 && (
                 <section className="transporter-panel">
                   <h3>
@@ -3665,7 +3717,7 @@ const handleViewAcceptedOffer = async () => {
               (customerTab === "offers" || customerTab === "accepted") &&
               customerOffers
                 .filter(offer =>
-                  customerTab === "accepted" ? offer.status === "ACCEPTED" : true
+                  customerTab === "accepted" ? offer.status === "ACCEPTED" : offer.status === "PENDING"
                 )
                 .map((offer) => {
                   const move = customerMoves.find(item => item.id === offer.moveId)
@@ -3707,15 +3759,30 @@ const handleViewAcceptedOffer = async () => {
                       </p>
 
                       <div className="customer-offer-status">
-                        <span>OFFER STATUS</span>
+                        <span>BOOKING STATUS</span>
                         <strong>
-                          {offer.status === "ACCEPTED"
-                            ? "FULLY BOOKED"
-                            : (offer.status || "PENDING").replaceAll("_", " ")}
+                          {move.status === "DELIVERED"
+                              ? "DELIVERED – CONFIRMED"
+                              : move.status === "DELIVERY_AWAITING_CONFIRMATION"
+                                ? "AWAITING CUSTOMER CONFIRMATION"
+                                : offer.status === "ACCEPTED"
+                                  ? "FULLY BOOKED"
+                                  : (offer.status || "PENDING").replaceAll("_", " ")}
                         </strong>
                       </div>
 
-                      {offer.status === "ACCEPTED" &&
+                      {offer.status === "ACCEPTED" && move.status === "DELIVERY_AWAITING_CONFIRMATION" && (
+  <button
+    className="button button-primary full-button"
+    type="button"
+    disabled={Boolean(customerActionBusy) || customerBusy}
+    onClick={() => handleCustomerDeliveryConfirmation(move)}
+  >
+    {customerActionBusy === `delivery:${move.id}` ? "Confirming..." : "YES, GOODS RECEIVED"}
+  </button>
+)}
+
+{offer.status === "ACCEPTED" &&
                         ["BOOKED", "PICKUP_CONFIRMED"].includes(move.status) && (
                           <div className="customer-offer-live-map">
                             <button
@@ -3920,6 +3987,30 @@ const handleViewAcceptedOffer = async () => {
                 <input id="transporter-name" value={transporterName} onChange={(event) => setTransporterName(event.target.value)} placeholder="Enter your full name or business name" autoComplete="name" required />
                 <label htmlFor="transporter-phone">Contact phone number</label>
                 <input id="transporter-phone" type="tel" autoComplete="tel" value={transporterPhone} onChange={(event) => setTransporterPhone(event.target.value)} placeholder="+263..." required />
+
+                <label htmlFor="transporter-location">Operating City/Town/location</label>
+                <input id="transporter-location" value={transporterOperatingLocation} onChange={(event) => setTransporterOperatingLocation(event.target.value)} placeholder="e.g. Harare, Bulawayo" />
+
+                <label htmlFor="transporter-vehicle">Vehicle type</label>
+                <select id="transporter-vehicle" value={transporterVehicleType} onChange={(event) => setTransporterVehicleType(event.target.value)}>
+                  <option value="">Select vehicle type (optional)</option>
+                  <option value="Pickup">Pickup</option>
+                  <option value="Small truck">Small truck</option>
+                  <option value="Medium truck">Medium truck</option>
+                  <option value="Heavy truck">Heavy truck</option>
+                  <option value="Tractor / Trailer">Tractor / Trailer</option>
+                  <option value="Other">Other</option>
+                </select>
+
+                <label htmlFor="transporter-capacity">Carrying capacity</label>
+                <input id="transporter-capacity" value={transporterCarryingCapacity} onChange={(event) => setTransporterCarryingCapacity(event.target.value)} placeholder="e.g. 1 tonne, 5 tonnes" />
+
+                <label htmlFor="transporter-national-id">National ID number (private)</label>
+                <input id="transporter-national-id" value={transporterNationalId} onChange={(event) => setTransporterNationalId(event.target.value)} placeholder="Enter National ID number" autoComplete="off" />
+
+                <label htmlFor="transporter-licence">Driver's licence number (private)</label>
+                <input id="transporter-licence" value={transporterDriversLicence} onChange={(event) => setTransporterDriversLicence(event.target.value)} placeholder="Enter driver's licence number" autoComplete="off" />
+
                 <button className="button button-primary full-button" type="submit" disabled={transporterBusy}>
                   {transporterBusy ? "Please wait..." : "Save transporter profile"}
                 </button>
@@ -4174,6 +4265,19 @@ const handleViewAcceptedOffer = async () => {
                         </a>
                       </div>
                     )}
+                  {offer.status === "ACCEPTED" && offer.bookingStatus === "DELIVERY_AWAITING_CONFIRMATION" && (
+                    <p className="transporter-help">AWAITING CUSTOMER CONFIRMATION</p>
+                  )}
+                  {offer.status === "ACCEPTED" && ["BOOKED", "PICKUP_CONFIRMED"].includes(offer.bookingStatus) && (
+                    <button
+                      className="button button-primary"
+                      type="button"
+                      disabled={transporterBusy}
+                      onClick={() => handleTransporterDeliveryComplete(offer)}
+                    >
+                      {transporterBusy ? "Please wait..." : "MARK DELIVERY COMPLETED"}
+                    </button>
+                  )}
                   </article>
                 ))}
               </div>
